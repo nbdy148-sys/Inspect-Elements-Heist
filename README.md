@@ -2,7 +2,7 @@
 
 A cartoon vault-cracking puzzle game where your browser's **DevTools is the game controller**. The clues, keys and disabled buttons are hiding in the page's HTML attributes, CSS, local storage and console logs.
 
-**Play:** https://nbdy148-sys.github.io/inspect-heist/
+**Play:**  https://nbdy148-sys.github.io/Inspect-Elements-Heist
 
 ## How to play
 
