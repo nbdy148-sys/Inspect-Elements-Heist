@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inspect-Element Heist</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Nunito:wght@700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#2b2118; --paper:#fff6dc; --sun:#ffd23f; --red:#ff5d5d; --teal:#2ec4b6; --blue:#3a86ff; --pink:#ff8fab; --green:#6bff95;
+  --head:'Bangers','Comic Sans MS','Chalkboard SE','Trebuchet MS',cursive;
+  --body:'Nunito','Trebuchet MS','Segoe UI',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{font:700 16px/1.45 var(--body);color:var(--ink);background:#ffe9a8;
+  background-image:radial-gradient(#ffd77a 14%,transparent 15%),radial-gradient(#ffd77a 14%,transparent 15%);
+  background-size:34px 34px;background-position:0 0,17px 17px}
+button{font:inherit;cursor:pointer}
+#app{max-width:1060px;margin:0 auto;padding:14px}
+
+/* ---- top bar ---- */
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;background:var(--paper);border:4px solid var(--ink);border-radius:18px;padding:8px 16px;box-shadow:6px 6px 0 var(--ink)}
+.logo{font:400 30px/1 var(--head);letter-spacing:.03em;margin-right:auto}
+.logo span{color:var(--red)}
+.clock{font:400 38px/1 var(--head);letter-spacing:.06em;min-width:110px;text-align:center;background:var(--ink);color:var(--sun);border-radius:12px;padding:4px 12px}
+.clock.low{color:#fff;background:var(--red);animation:pulse .6s infinite alternate}
+@keyframes pulse{to{transform:scale(1.07)}}
+.pills{display:flex;gap:8px;align-items:center;font-size:14px}
+.pill{background:var(--sun);border:3px solid var(--ink);border-radius:999px;padding:1px 12px}
+
+/* ---- layout ---- */
+.grid{display:grid;grid-template-columns:minmax(260px,380px) 1fr;gap:18px;margin-top:18px;align-items:start}
+@media (max-width:820px){.grid{grid-template-columns:1fr}}
+.vaultbox,.card{background:var(--paper);border:4px solid var(--ink);border-radius:22px;box-shadow:6px 6px 0 var(--ink);padding:14px}
+.vaultbox{text-align:center}
+.vaultbox svg{width:100%;height:auto;display:block}
+.prog{font:400 22px var(--head);letter-spacing:.05em;margin-top:4px}
+.lamp{fill:#5a5148;stroke:var(--ink);stroke-width:4;transition:fill .3s,filter .3s}
+.lamp.on{fill:var(--green);filter:drop-shadow(0 0 8px #6bff95)}
+#wheel{transform-origin:160px 170px;transition:transform .7s cubic-bezier(.3,1.4,.5,1)}
+#door{transform-origin:46px 170px;transition:transform 1.2s cubic-bezier(.6,0,.3,1)}
+#door.open{transform:scaleX(.12)}
+
+.card h2{margin:0;font:400 34px/1.05 var(--head);letter-spacing:.03em}
+.card h2 small{display:block;font:900 12px var(--body);letter-spacing:.14em;text-transform:uppercase;color:#8b6b3d}
+.story{margin:.5rem 0 1rem}
+.tip{margin-top:1rem;background:#d9f8ff;border:3px dashed var(--blue);border-radius:14px;padding:.55rem .8rem;font-size:14px}
+.tip.hidden{display:none}
+.stagebody{background:#fff;border:3px solid var(--ink);border-radius:16px;padding:14px;min-height:150px;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+
+/* ---- controls ---- */
+.btn{border:4px solid var(--ink);background:var(--sun);color:var(--ink);font:400 24px/1 var(--head);letter-spacing:.05em;padding:.5rem 1.1rem;border-radius:14px;box-shadow:4px 4px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+.btn:hover:not(:disabled){transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink)}
+.btn:active:not(:disabled){transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.btn.red{background:var(--red);color:#fff}
+.btn.teal{background:var(--teal)}
+.btn:disabled{background:#cfc6b4;color:#8a8070;cursor:not-allowed;box-shadow:2px 2px 0 var(--ink)}
+.locked{pointer-events:none}
+.field{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.field input{font:900 26px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.2em;text-transform:uppercase;width:11em;max-width:100%;padding:.35rem .7rem;border:4px solid var(--ink);border-radius:12px;background:var(--paper);color:var(--ink);outline:none;text-align:center}
+.field input:focus{border-color:var(--blue)}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+.row{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.big{font-size:64px;line-height:1}
+.guard{display:inline-flex;gap:4px;align-items:flex-end;background:#e8f1ff;border:3px solid var(--ink);border-radius:16px;padding:6px 14px}
+.lunch{font-size:34px}
+.memo{background:#fffbe0;border:3px solid var(--ink);border-radius:6px;padding:14px 22px;transform:rotate(-1.5deg);box-shadow:4px 4px 0 var(--ink);font:400 38px/1 var(--head);letter-spacing:.2em;min-height:66px;min-width:230px;text-align:center}
+.radio{font-size:60px;line-height:1;user-select:none}
+.badge{background:#fff;border:4px solid var(--ink);border-radius:14px;padding:.4rem 1rem;box-shadow:4px 4px 0 var(--ink)}
+.badge b{background:var(--ink);color:var(--sun);padding:0 .5rem;border-radius:6px;font-family:ui-monospace,Menlo,Consolas,monospace}
+.note{font-size:14px;color:#6b5a3a}
+
+/* ---- toast ---- */
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%) translateY(30px);opacity:0;background:var(--ink);color:var(--sun);font:400 24px var(--head);letter-spacing:.05em;padding:.4rem 1.2rem;border-radius:999px;z-index:90;pointer-events:none;transition:.25s}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ---- overlays ---- */
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(43,33,24,.82);display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
+.overlay.hidden{display:none}
+.modal{max-width:620px;width:100%;background:var(--paper);border:5px solid var(--ink);border-radius:26px;box-shadow:8px 8px 0 var(--ink);padding:22px 26px}
+.modal h1{font:400 46px/1 var(--head);letter-spacing:.03em;margin:0}
+.modal h1 span{color:var(--red)}
+.modal p{margin:.6rem 0}
+.modal ol{padding-left:1.2rem;margin:.4rem 0 1rem;font-size:15px}
+.modes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+@media (max-width:520px){.modes{grid-template-columns:1fr}}
+.mode{text-align:left;border:4px solid var(--ink);border-radius:16px;background:#fff;padding:10px 14px;box-shadow:4px 4px 0 var(--ink)}
+.mode[aria-pressed="true"]{background:var(--sun)}
+.mode b{display:block;font:400 28px var(--head);letter-spacing:.04em}
+.mode span{font-size:13px;display:block;line-height:1.3}
+kbd{background:#fff;border:2px solid var(--ink);border-bottom-width:4px;border-radius:6px;padding:0 .35rem;font:700 13px ui-monospace,Menlo,Consolas,monospace}
+.stats{display:flex;gap:12px;margin:14px 0}
+.stats div{flex:1;text-align:center;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:8px}
+.stats b{display:block;font:400 34px/1 var(--head);letter-spacing:.04em}
+.stats i{font-style:normal;font-size:11px;letter-spacing:.1em;text-transform:uppercase}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <div class="logo">🦝 Inspect<span>-Element</span> Heist</div>
+    <div class="pills"><span class="pill" id="modeBadge">Rookie</span><span class="pill">Best <b id="bestT">--:--</b></span></div>
+    <div class="clock" id="clock">00:00</div>
+  </header>
+
+  <main class="grid">
+    <section class="vaultbox">
+      <svg viewBox="0 0 320 340" aria-label="Vault door with six locks">
+        <rect x="14" y="20" width="292" height="300" rx="30" fill="#9fb3c8" stroke="#2b2118" stroke-width="6"/>
+        <g id="treasure">
+          <rect x="46" y="52" width="228" height="236" rx="20" fill="#2b2118"/>
+          <text x="160" y="200" font-size="110" text-anchor="middle">💎</text>
+          <text x="86" y="262" font-size="46" text-anchor="middle">💰</text>
+          <text x="236" y="262" font-size="46" text-anchor="middle">💰</text>
+        </g>
+        <g id="door">
+          <rect x="46" y="52" width="228" height="236" rx="20" fill="#ffb347" stroke="#2b2118" stroke-width="6"/>
+          <circle id="l0" class="lamp" cx="82" cy="86" r="14"/><circle id="l1" class="lamp" cx="160" cy="80" r="14"/><circle id="l2" class="lamp" cx="238" cy="86" r="14"/>
+          <circle id="l3" class="lamp" cx="82" cy="254" r="14"/><circle id="l4" class="lamp" cx="160" cy="260" r="14"/><circle id="l5" class="lamp" cx="238" cy="254" r="14"/>
+          <circle cx="160" cy="170" r="62" fill="#ffd23f" stroke="#2b2118" stroke-width="6"/>
+          <g id="wheel">
+            <circle cx="160" cy="170" r="14" fill="#2b2118"/>
+            <g stroke="#2b2118" stroke-width="9" stroke-linecap="round"><path d="M160 112V228M102 170H218M119 129L201 211M201 129L119 211"/></g>
+            <circle cx="160" cy="170" r="9" fill="#ffd23f" stroke="#2b2118" stroke-width="4"/>
+          </g>
+        </g>
+      </svg>
+      <div class="prog" id="prog">Lock 1 of 6</div>
+    </section>
+
+    <section class="card">
+      <h2 id="sTitle"><small id="sKicker"></small></h2>
+      <p class="story" id="sStory"></p>
+      <div class="stagebody" id="sBody"></div>
+      <div class="tip" id="sTip"></div>
+    </section>
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<!-- Intro -->
+<div id="intro" class="overlay">
+  <div class="modal">
+    <h1>🦝 Inspect<span>-Element</span> Heist</h1>
+    <p>The vault is locked tight, but its security was built by a very sloppy guard. Every clue is hiding inside this very page. You'll need your browser's <b>DevTools</b> to crack it.</p>
+    <ol>
+      <li>Open DevTools: <kbd>F12</kbd> or <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>I</kbd> (Mac: <kbd>⌘</kbd>+<kbd>Option</kbd>+<kbd>I</kbd>), or right-click and choose <b>Inspect</b>.</li>
+      <li>Crack all <b>6 locks</b> before the clock runs out.</li>
+      <li>Wrong guesses cost you <b>10 seconds</b>.</li>
+    </ol>
+    <div class="modes">
+      <button class="mode" id="mRookie" aria-pressed="true"><b>🐣 Rookie</b><span>20 minutes. Each lock comes with a detective tip pointing to the right DevTools tab.</span></button>
+      <button class="mode" id="mPro" aria-pressed="false"><b>🕶️ Pro</b><span>12 minutes. No tips. Clues are encoded and trickier. You decide where to look.</span></button>
+    </div>
+    <div class="actions"><button class="btn" id="startBtn">Start the heist!</button></div>
+    <p class="note" style="margin-bottom:0">Best played on a desktop browser. DevTools isn't available on most phones.</p>
+  </div>
+</div>
+
+<!-- End -->
+<div id="end" class="overlay hidden">
+  <div class="modal">
+    <h1 id="eTitle"></h1>
+    <p id="eMsg"></p>
+    <div class="stats">
+      <div><b id="eTime">0:00</b><i>Time</i></div>
+      <div><b id="eLocks">0/6</b><i>Locks</i></div>
+      <div><b id="eBest">--:--</b><i>Best</i></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="againBtn">Go again</button>
+      <button class="btn teal" id="copyBtn">Copy result</button>
+      <button class="btn red" id="menuBtn">Change mode</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+/* ================= helpers ================= */
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const digits = n => Array.from({ length: n }, () => rnd(0, 9)).join('');
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const mmss = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+
+/* storage with graceful fallback to cookies */
+const Store = (() => {
+  let ok = false;
+  try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); ok = true; } catch (e) {}
+  return {
+    ok,
+    set(k, v){ if(ok) localStorage.setItem(k, v); else document.cookie = k + '=' + encodeURIComponent(v) + ';path=/;SameSite=Lax'; },
+    get(k){ if(ok) return localStorage.getItem(k);
+      const m = document.cookie.split('; ').find(c => c.startsWith(k + '=')); return m ? decodeURIComponent(m.slice(k.length + 1)) : null; },
+    del(k){ if(ok) localStorage.removeItem(k); else document.cookie = k + '=;path=/;max-age=0'; }
+  };
+})();
+const BEST = m => 'hb.' + m;
+function getBest(m){ try { return +Store.get(BEST(m)) || 0; } catch(e){ return 0; } }
+
+let toastT;
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+/* ================= game state ================= */
+const G = { mode:'rookie', stage:-1, endAt:0, limit:0, running:false, cleanup:null, timer:null, solved:0, finishedMs:0 };
+const LIMITS = { rookie: 20 * 60e3, pro: 12 * 60e3 };
+const PRO = () => G.mode === 'pro';
+const HEIST_KEYS = ['heist.badge','heist.clearance','heist.lunch','heist.theme','heist.alarm'];
+
+function clearKeys(){ HEIST_KEYS.forEach(k => { try{ Store.del(k); }catch(e){} }); }
+
+/* ================= puzzle stages ================= */
+const body = () => $('sBody');
+
+/* shared: a text field + button that checks an answer */
+function answerForm(host, { placeholder, maxlen, btnText, check, mode }){
+  host.insertAdjacentHTML('beforeend',
+    '<div class="field"><input autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="' + maxlen + '" placeholder="' + placeholder + '"' +
+    (mode ? ' inputmode="' + mode + '"' : '') + '><button class="btn">' + btnText + '</button></div>');
+  const f = host.lastElementChild, input = f.querySelector('input'), btn = f.querySelector('button');
+  const go = () => {
+    const v = input.value.trim().toUpperCase();
+    if(!v) return;
+    if(check(v)) solve();
+    else { penalty(); input.classList.remove('shake'); void input.offsetWidth; input.classList.add('shake'); input.select();
+           btn.disabled = true; setTimeout(() => btn.disabled = false, 900); }
+  };
+  btn.onclick = go; input.onkeydown = e => { if(e.key === 'Enter') go(); };
+  setTimeout(() => input.focus(), 50);
+}
+
+const STAGES = [
+
+/* ---- 1. Elements: attributes ---- */
+{
+  icon:'👮', title:'The Sloppy Guard',
+  story:'The night guard changes the keypad PIN every shift, and keeps forgetting it. So he wrote it down. Somewhere on himself. Guards are not great at hiding things.',
+  tip:'🕵️ <b>Detective tip:</b> Right-click the guard and choose <b>Inspect</b>. In the <b>Elements</b> tab, look at the <b>attributes</b> on his tag (the bits like <code>data-…="…"</code>).',
+  enter(){
+    const pin = digits(4);
+    const attr = PRO() ? 'data-memo="' + btoa(pin) + '"' : 'data-pin="' + pin + '"';
+    body().innerHTML =
+      '<div class="row"><div id="guard" class="guard" data-snack="donut" data-shift="night" ' + attr + '><span class="big">💂</span><span class="lunch">🍱</span></div>' +
+      '<div class="note">Keypad is waiting for a 4-digit PIN…</div></div>';
+    answerForm(body(), { placeholder:'••••', maxlen:4, btnText:'Enter PIN', mode:'numeric', check: v => v === pin });
+  }
+},
+
+/* ---- 2. Elements: disabled button ---- */
+{
+  icon:'✂️', title:'The Stubborn Wire',
+  story:'One red wire runs to the alarm. The wire cutter is right there… but the security company has switched it off. Buttons that are "off" are just buttons with a note stuck on them.',
+  tip:'🕵️ <b>Detective tip:</b> Inspect the button. In <b>Elements</b>, the tag has a <code>disabled</code> attribute. Right-click it and choose <b>Delete attribute</b>, then click the button.',
+  enter(){
+    body().innerHTML = '<button id="cut" class="btn red' + (PRO() ? ' locked' : '') + '" disabled aria-disabled="true"' + (PRO() ? ' data-armed="0"' : '') + '>✂️ CUT THE WIRE</button>' +
+      '<div class="note">Status: <b id="wireState">wire is untouchable</b></div>';
+    const btn = $('cut');
+    btn.addEventListener('click', () => {
+      if(PRO() && btn.dataset.armed !== '1'){ $('wireState').textContent = 'nothing happens… something is still locked'; return; }
+      $('wireState').textContent = 'snip!'; solve();
+    });
+  }
+},
+
+/* ---- 3. Elements/Styles: invisible text ---- */
+{
+  icon:'🖋️', title:'The Invisible Memo',
+  story:'The boss left a memo with the safe word, written in invisible ink (the lazy kind: the same colour as the paper). You can see the memo, but not the word.',
+  tip:'🕵️ <b>Detective tip:</b> Inspect the empty memo. In <b>Elements</b>, read its contents. Or in the <b>Styles</b> pane, untick the property that hides the text (like <code>color</code>).',
+  style:null,
+  enter(){
+    const word = pick(['MANGO','ZEBRA','PANDA','LLAMA','DONUT','PIZZA','TACOS','ROBOT','CACTI','KOALA','OTTER','BAGEL']);
+    this.word = word;
+    let inner;
+    if(PRO()){
+      this.style = document.createElement('style');
+      this.style.id = 'memo-style';
+      this.style.textContent = ':root{--ink:"' + word + '"}\n.memo-pro::after{content:var(--ink);color:transparent}';
+      document.head.appendChild(this.style);
+      inner = '<div class="memo memo-pro" id="memo"></div>';
+    } else {
+      inner = '<div class="memo" id="memo"><span class="ink" style="color:transparent">' + word + '</span></div>';
+    }
+    body().innerHTML = '<div class="row">' + inner + '<div class="note">Safe word: 5 letters.</div></div>';
+    answerForm(body(), { placeholder:'WORD', maxlen:5, btnText:'Say it', check: v => v === word });
+  },
+  exit(){ if(this.style){ this.style.remove(); this.style = null; } }
+},
+
+/* ---- 4. Application: local storage (read) ---- */
+{
+  icon:'🪪', title:'The Badge Scanner',
+  story:'The fingerprint scanner wants an ID badge number. The guard\'s badge is saved in the browser itself. Browsers keep little notes for websites, and you can read them all.',
+  tip:'🕵️ <b>Detective tip:</b> Open the <b>Application</b> tab (it may hide under <b>»</b>), then <b>Local Storage</b> in the sidebar. Find the key called <code>heist.badge</code>.',
+  enter(){
+    const num = digits(5);
+    Store.set('heist.badge', PRO() ? btoa(num) : num);
+    Store.set('heist.lunch', 'tuna sandwich');
+    Store.set('heist.theme', 'cartoon');
+    body().innerHTML = '<div class="row"><div class="big">🔍</div><div class="note">Scanner expects a <b>5-digit</b> badge number.' +
+      (Store.ok ? '' : '<br>(Your browser blocked local storage, so the note was saved as a cookie instead.)') + '</div></div>';
+    answerForm(body(), { placeholder:'•••••', maxlen:5, btnText:'Scan', mode:'numeric', check: v => v === num });
+  },
+  exit(){ ['heist.badge','heist.lunch','heist.theme'].forEach(k => Store.del(k)); }
+},
+
+/* ---- 5. Console ---- */
+{
+  icon:'📻', title:'The Chatty Guards',
+  story:'The guards gossip over a radio. They shouldn\'t, because everything they say gets printed to the browser\'s hidden log. Three guards, three digits of the vault combo.',
+  tip:'🕵️ <b>Detective tip:</b> Open the <b>Console</b> tab. The radio chatter is printed there every few seconds. Put the three digits in order.',
+  enter(){
+    const d = [rnd(0,9), rnd(0,9), rnd(0,9)];
+    const code = d.join('');
+    const W = ['ZERO','ONE','TWO','THREE','FOUR','FIVE','SIX','SEVEN','EIGHT','NINE'];
+    const say = () => {
+      console.info('📻 Guard #1: "first digit is ' + d[0] + '. Shh."');
+      console.warn('📻 Guard #2: "second digit is ' + d[1] + '… did you hear that?"');
+      console.error('📻 Guard #3: "third digit is ' + d[2] + '. Oops, wrong radio channel!"');
+    };
+    window.radio = { listen(){
+      if(PRO()){
+        console.log('📻 *static* … intercepting …');
+        console.table([{ guard:1, said:W[d[0]] }, { guard:2, said:W[d[1]] }, { guard:3, said:W[d[2]] }]);
+      } else say();
+      return '📻 …end of transmission';
+    }};
+    if(!PRO()){ say(); this.iv = setInterval(say, 9000); }
+    body().innerHTML = '<div class="row"><div id="radio" class="radio" data-cmd="radio.listen()">📻</div><div class="note">' +
+      (PRO() ? 'The radio is tuned. Something needs to <i>listen</i>.' : 'Radio chatter is playing… in the Console.') + '</div></div>';
+    answerForm(body(), { placeholder:'•••', maxlen:3, btnText:'Try combo', mode:'numeric', check: v => v === code });
+  },
+  exit(){ clearInterval(this.iv); this.iv = null; try{ delete window.radio; }catch(e){ window.radio = undefined; } }
+},
+
+/* ---- 6. Application: edit local storage ---- */
+{
+  icon:'🚪', title:'The Vault Door',
+  story:'Last lock! The door only opens for the <b>BOSS</b>. Your badge says you\'re a lowly guest. Luckily, your clearance level is stored in the browser, and the browser lets you edit what it stores.',
+  tip:'🕵️ <b>Detective tip:</b> <b>Application → Local Storage</b>. Double-click the value of <code>heist.clearance</code>, change <i>guest</i> to <i>boss</i>, press Enter, then press the button.',
+  enter(){
+    Store.set('heist.clearance', 'guest');
+    body().innerHTML = '<div class="badge">🪪 Clearance: <b id="clr">guest</b></div>' +
+      '<button class="btn red" id="openV">🔓 OPEN THE VAULT</button><div class="note" id="vMsg">Only the boss can open this door.</div>';
+    const upd = () => { const v = Store.get('heist.clearance'); $('clr').textContent = v == null ? '(none)' : v; };
+    this.iv = setInterval(upd, 400);
+    $('openV').onclick = () => {
+      upd();
+      const v = (Store.get('heist.clearance') || '').trim().toLowerCase();
+      if(['boss','admin','root','owner'].includes(v)){ $('vMsg').textContent = 'Welcome back, ' + v + '!'; solve(); }
+      else { $('vMsg').textContent = 'ACCESS DENIED. Guests cannot open the vault.'; penalty(); }
+    };
+  },
+  exit(){ clearInterval(this.iv); this.iv = null; Store.del('heist.clearance'); }
+}
+];
+
+/* ================= flow ================= */
+function renderStage(){
+  const s = STAGES[G.stage];
+  $('sTitle').innerHTML = '<small id="sKicker">Lock ' + (G.stage + 1) + ' of 6</small>' + s.icon + ' ' + s.title;
+  $('sStory').innerHTML = s.story;
+  const tip = $('sTip');
+  tip.innerHTML = s.tip; tip.classList.toggle('hidden', PRO());
+  $('prog').textContent = 'Lock ' + (G.stage + 1) + ' of 6';
+  s.enter();
+}
+function leaveStage(){
+  const s = STAGES[G.stage]; if(s && s.exit) s.exit();
+}
+function solve(){
+  if(!G.running) return;
+  leaveStage();
+  $('l' + G.stage).classList.add('on');
+  $('wheel').style.transform = 'rotate(' + ((G.stage + 1) * 60) + 'deg)';
+  G.solved = G.stage + 1;
+  if(G.stage === 5){ win(); return; }
+  toast('🔓 Click! Lock ' + (G.stage + 1) + ' is open');
+  G.stage++;
+  body().innerHTML = '<div class="note">Picking the next lock…</div>';
+  setTimeout(() => { if(G.running) renderStage(); }, 900);
+}
+function penalty(){ G.endAt -= 10000; toast('⏱ −10 seconds'); tick(); }
+
+function tick(){
+  if(!G.running) return;
+  const left = G.endAt - Date.now();
+  $('clock').textContent = mmss(left);
+  $('clock').classList.toggle('low', left < 60000);
+  if(left <= 0) lose();
+}
+
+function newGame(){
+  clearInterval(G.timer); leaveStage(); clearKeys();
+  document.querySelectorAll('.lamp').forEach(l => l.classList.remove('on'));
+  $('door').classList.remove('open'); $('wheel').style.transform = '';
+  G.stage = 0; G.solved = 0; G.limit = LIMITS[G.mode]; G.endAt = Date.now() + G.limit; G.running = true;
+  $('intro').classList.add('hidden'); $('end').classList.add('hidden');
+  $('modeBadge').textContent = PRO() ? 'Pro' : 'Rookie';
+  $('bestT').textContent = getBest(G.mode) ? mmss(getBest(G.mode)) : '--:--';
+  renderStage(); tick();
+  G.timer = setInterval(tick, 250);
+  console.log('%c🦝 INSPECT-ELEMENT HEIST', 'font:900 18px system-ui;color:#ffd23f;background:#2b2118;padding:6px 12px;border-radius:8px');
+  console.log('%cYou found the Console. Good start. Keep looking around.', 'color:#2ec4b6;font-weight:700');
+}
+
+function finish(){ G.running = false; clearInterval(G.timer); G.finishedMs = Math.min(G.limit, G.limit - (G.endAt - Date.now())); }
+
+function win(){
+  finish(); clearKeys();
+  $('door').classList.add('open');
+  const prev = getBest(G.mode), t = G.finishedMs;
+  const isBest = !prev || t < prev;
+  if(isBest){ try{ Store.set(BEST(G.mode), String(t)); }catch(e){} }
+  setTimeout(() => {
+    $('eTitle').textContent = '💎 HEIST COMPLETE!';
+    $('eMsg').textContent = isBest ? 'New personal best on ' + (PRO() ? 'Pro' : 'Rookie') + '! The diamond is yours.' : 'You cleaned out the vault. The diamond is yours.';
+    $('eTime').textContent = mmss(t); $('eLocks').textContent = '6/6';
+    $('eBest').textContent = mmss(Math.min(prev || t, t));
+    $('end').classList.remove('hidden');
+  }, 1500);
+}
+function lose(){
+  finish(); leaveStage(); clearKeys();
+  $('clock').textContent = '0:00';
+  $('eTitle').textContent = '🚨 BUSTED!';
+  $('eMsg').textContent = 'The guards caught you. Time ran out.';
+  $('eTime').textContent = mmss(G.limit); $('eLocks').textContent = G.solved + '/6';
+  $('eBest').textContent = getBest(G.mode) ? mmss(getBest(G.mode)) : '--:--';
+  $('end').classList.remove('hidden');
+}
+
+/* ================= UI wiring ================= */
+function setMode(m){
+  G.mode = m;
+  $('mRookie').setAttribute('aria-pressed', m === 'rookie');
+  $('mPro').setAttribute('aria-pressed', m === 'pro');
+  $('modeBadge').textContent = m === 'pro' ? 'Pro' : 'Rookie';
+  $('bestT').textContent = getBest(m) ? mmss(getBest(m)) : '--:--';
+}
+$('mRookie').onclick = () => setMode('rookie');
+$('mPro').onclick = () => setMode('pro');
+$('startBtn').onclick = newGame;
+$('againBtn').onclick = newGame;
+$('menuBtn').onclick = () => { $('end').classList.add('hidden'); $('intro').classList.remove('hidden'); };
+$('copyBtn').onclick = async () => {
+  const ok = G.solved === 6;
+  const txt = '🦝 Inspect-Element Heist (' + (PRO() ? 'Pro' : 'Rookie') + '): ' + (ok ? 'cracked the vault in ' + mmss(G.finishedMs) : 'busted after ' + G.solved + '/6 locks');
+  try{ await navigator.clipboard.writeText(txt); $('copyBtn').textContent = 'Copied!'; }
+  catch(e){ $('copyBtn').textContent = txt; }
+};
+
+setMode('rookie');
+$('sTitle').innerHTML = '<small>Get ready</small>🔒 Vault sealed';
+$('sStory').textContent = 'Pick a difficulty and start the heist.';
+
+})();
+</script>
+</body>
+</html>
